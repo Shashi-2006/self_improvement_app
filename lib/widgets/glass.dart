@@ -12,8 +12,12 @@
 //   blue   — the water log button
 //   amber  — the "Give me another one" reality-check button
 //   danger — "Off - block them" in the focus-lock ask
-// The tint is strong enough (about 0.85 alpha) that the label stays fully
-// legible in both themes, even over a busy background.
+// The tint is thin (about 0.40 alpha) so the blurred background shows
+// through and the button reads as glass, not a solid gradient. The
+// label ink follows the theme - white on the dark frosted face, dark
+// ink on the light one - so labels stay fully legible in both themes
+// without a heavy tint. A strong 1px gradient border (brighter on the
+// top edge) and a soft top highlight sell the glass edge.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import 'dart:ui';
@@ -56,20 +60,25 @@ class _GlassButtonState extends State<GlassButton> {
   Widget build(BuildContext context) {
     final p = AppTheme.paletteOf(context);
     final enabled = widget.enabled && widget.onPressed != null;
-    final (Color top, Color bottom, Color text) = switch (widget.tint) {
-      GlassTint.green => (p.accentBright, p.accent, p.accentInk),
-      GlassTint.blue => (p.blue, p.blue, p.blueInkbtn),
-      GlassTint.amber => (p.amber, p.amber, const Color(0xFF231A02)),
-      GlassTint.danger => (p.danger, p.danger, Colors.white),
+    final (Color top, Color bottom) = switch (widget.tint) {
+      GlassTint.green => (p.accentBright, p.accent),
+      GlassTint.blue => (p.blue, p.blue),
+      GlassTint.amber => (p.amber, p.amber),
+      GlassTint.danger => (p.danger, p.danger),
     };
-    // Translucent tint: strong enough to read anywhere, thin enough to
-    // still feel like glass over the blurred background.
-    const tintAlpha = 0.88;
-    final borderTop = Colors.white.withValues(alpha: p.isDark ? 0.55 : 0.75);
+    // Label ink follows the theme, not the tint: the frosted face is
+    // dark in dark mode and pale in light mode, so white ink reads on
+    // one and dark ink on the other. The old per-tint ink (near-black
+    // on green, white on danger) only worked with a near-opaque tint.
+    final text = p.isDark ? Colors.white : p.ink;
+    // Translucent tint: thin enough that the blurred background shows
+    // through and the button reads as glass.
+    const tintAlpha = 0.40;
+    final borderTop = Colors.white.withValues(alpha: p.isDark ? 0.70 : 0.90);
     final borderBottom =
-        Colors.white.withValues(alpha: p.isDark ? 0.08 : 0.25);
+        Colors.white.withValues(alpha: p.isDark ? 0.15 : 0.40);
     final highlight =
-        Colors.white.withValues(alpha: p.isDark ? 0.28 : 0.35);
+        Colors.white.withValues(alpha: p.isDark ? 0.45 : 0.55);
 
     final content = Row(
       mainAxisSize: widget.expanded ? MainAxisSize.max : MainAxisSize.min,
@@ -144,7 +153,7 @@ class _GlassButtonState extends State<GlassButton> {
                         left: 0,
                         right: 0,
                         top: 0,
-                        height: 20,
+                        height: 24,
                         child: Container(
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
@@ -276,7 +285,9 @@ class _GhostButtonState extends State<GhostButton> {
 
 /// The floating glass shell for the bottom tab bar: translucent, blurred,
 /// with a soft border and shadow — the mockup's tabbar-bg, lifted off the
-/// page instead of docked to it.
+/// page instead of docked to it. Same glass treatment as GlassButton:
+/// thin tint so the blurred page shows through, strong 1px gradient
+/// border, soft top highlight.
 class GlassBar extends StatelessWidget {
   const GlassBar({super.key, required this.child});
 
@@ -285,24 +296,70 @@ class GlassBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AppTheme.paletteOf(context);
+    final borderTop = Colors.white.withValues(alpha: p.isDark ? 0.70 : 0.90);
+    final borderBottom =
+        Colors.white.withValues(alpha: p.isDark ? 0.15 : 0.40);
+    final highlight =
+        Colors.white.withValues(alpha: p.isDark ? 0.45 : 0.55);
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
         boxShadow: p.popShadow,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(22),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-          child: Container(
-            decoration: BoxDecoration(
-              color: p.tabbarBg,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: p.line),
+      // 1px gradient border: brighter on the top edge.
+      child: Container(
+        padding: const EdgeInsets.all(1),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [borderTop, borderBottom],
+          ),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(21),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+            child: Container(
+              decoration: BoxDecoration(
+                // Thin shell tint: the blurred page shows through, so
+                // the bar reads as glass instead of a solid slab.
+                color: p.tabbarBg.withValues(alpha: 0.60),
+                borderRadius: BorderRadius.circular(21),
+              ),
+              child: Stack(
+                children: [
+                  // Soft top inner highlight.
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    height: 24,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            highlight,
+                            highlight.withValues(alpha: 0),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 8,
+                    ),
+                    child: child,
+                  ),
+                ],
+              ),
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-            child: child,
           ),
         ),
       ),

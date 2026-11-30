@@ -103,20 +103,24 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
+                  // Hero text follows the theme: the light hero is pale
+                  // mint, so it needs dark ink; the dark hero is deep
+                  // green, so it takes the light accent. White on the
+                  // pale hero was unreadable.
+                  Text(
                     'Self-Improvement',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: p.accentText,
                       fontSize: 26,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.5,
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'Turn a good habit into a hobby. '
                     'Your progress, your XP, your streak — all in one place.',
-                    style: TextStyle(color: Colors.white, fontSize: 15),
+                    style: TextStyle(color: p.ink, fontSize: 15),
                   ),
                   const SizedBox(height: 16),
                   const Wrap(
@@ -242,7 +246,9 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-/// Small white-on-emerald chip inside the hero card.
+/// Small chip inside the hero card. Theme-aware ink: dark translucent
+/// chip with dark text on the pale light hero, white translucent chip
+/// with white text on the dark hero — readable in both themes.
 class _HeroChip extends StatelessWidget {
   const _HeroChip(this.label);
 
@@ -250,16 +256,19 @@ class _HeroChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppTheme.paletteOf(context);
+    final chipInk = p.isDark ? Colors.white : p.ink;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.18),
+        color: chipInk.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: chipInk.withValues(alpha: 0.25)),
       ),
       child: Text(
         label,
-        style: const TextStyle(
-          color: Colors.white,
+        style: TextStyle(
+          color: chipInk,
           fontSize: 12,
           fontWeight: FontWeight.w700,
         ),
