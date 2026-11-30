@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
+import '../widgets/glass.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.state});
@@ -62,18 +63,24 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppTheme.paletteOf(context);
     return Scaffold(
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
           children: [
-            // ── Hero card: emerald, same premium look as the mockup ───────
+            // ── Hero card: hero gradient, same premium look as the app ───
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: AppTheme.emerald,
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: AppTheme.cardShadow(context),
+                gradient: LinearGradient(
+                  colors: [p.heroA, p.heroB],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                border: Border.all(color: p.accentLine),
+                borderRadius: BorderRadius.circular(22),
+                boxShadow: p.cardShadow,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -86,10 +93,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       borderRadius: BorderRadius.circular(16),
                     ),
                     alignment: Alignment.center,
-                    child: const Text(
+                    child: Text(
                       'S',
                       style: TextStyle(
-                        color: AppTheme.emerald,
+                        color: p.accent,
                         fontSize: 30,
                         fontWeight: FontWeight.w800,
                       ),
@@ -126,34 +133,32 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             const SizedBox(height: 24),
             // ── Demo first: no password, no account, no commitment ───────
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: widget.state.enterDemo,
-                icon: const Icon(Icons.play_circle_outline),
-                label: const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 4),
-                  child: Text('Try the demo — no password needed'),
-                ),
-              ),
+            GlassButton(
+              label: 'Try the demo — no password needed',
+              icon: Icons.play_circle_outline,
+              expanded: true,
+              onPressed: widget.state.enterDemo,
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Demo mode opens the full app with sample data. '
               'It is read-only — nothing you do there is saved, '
               'and no real user data is ever shown.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12),
+              style: TextStyle(fontSize: 12, color: p.ink2),
             ),
             const SizedBox(height: 32),
-            const Row(
+            Row(
               children: [
-                Expanded(child: Divider()),
+                Expanded(child: Divider(color: p.line)),
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12),
-                  child: Text('or use your account'),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    'or use your account',
+                    style: TextStyle(color: p.ink3),
+                  ),
                 ),
-                Expanded(child: Divider()),
+                Expanded(child: Divider(color: p.line)),
               ],
             ),
             const SizedBox(height: 24),
@@ -183,29 +188,29 @@ class _LoginScreenState extends State<LoginScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppTheme.roseSoft,
+                  color: p.dangerBg,
+                  border: Border.all(color: p.dangerLine),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
                   _error!,
-                  style: const TextStyle(
-                    color: AppTheme.rose,
+                  style: TextStyle(
+                    color: p.dangerText,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
             ],
             const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _busy ? null : _submit,
-                child: Text(_busy
-                    ? 'Please wait…'
-                    : _isSignUp
-                        ? 'Create account'
-                        : 'Sign in'),
-              ),
+            GlassButton(
+              label: _busy
+                  ? 'Please wait…'
+                  : _isSignUp
+                      ? 'Create account'
+                      : 'Sign in',
+              expanded: true,
+              enabled: !_busy,
+              onPressed: _busy ? null : _submit,
             ),
             const SizedBox(height: 8),
             TextButton(

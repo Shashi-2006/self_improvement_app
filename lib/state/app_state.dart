@@ -57,9 +57,9 @@ List<Habit> defaultHabits() => [
         kind: HabitKind.timer,
         icon: '📚',
         targetMinutes: 60,
-        windowStart: '09:00',
+        windowStart: '19:00',
         windowEnd: '21:00',
-        preferredStart: '09:00',
+        preferredStart: '19:00',
       ),
       Habit(
         id: 'wake',
@@ -95,42 +95,61 @@ List<Habit> defaultHabits() => [
     ];
 
 /// Seeded friends for the leaderboard (demo until Firebase is wired).
-List<LeaderboardEntry> demoLeaderboard(String yourName, int yourXp) {
+/// Friends and streaks match the mockup's friends group board.
+List<LeaderboardEntry> demoLeaderboard(
+  String yourName,
+  int yourXp, {
+  String yourNote = '',
+}) {
   final entries = [
-    LeaderboardEntry(name: 'Aarav', xp: 1240),
-    LeaderboardEntry(name: 'Meera', xp: 1180),
-    LeaderboardEntry(name: yourName, xp: yourXp, isYou: true),
-    LeaderboardEntry(name: 'Rohan', xp: 860),
-    LeaderboardEntry(name: 'Priya', xp: 720),
-    LeaderboardEntry(name: 'Kabir', xp: 540),
+    LeaderboardEntry(name: 'Aarav Mehta', xp: 1480, note: '14-day streak'),
+    LeaderboardEntry(name: yourName, xp: yourXp, isYou: true, note: yourNote),
+    LeaderboardEntry(name: 'Priya Nair', xp: 1190, note: '9-day streak'),
+    LeaderboardEntry(name: 'Kabir Singh', xp: 1050, note: '7-day streak'),
+    LeaderboardEntry(name: 'Ananya Rao', xp: 920, note: '5-day streak'),
   ];
   entries.sort((a, b) => b.xp.compareTo(a.xp));
   return entries;
 }
 
 /// Seeded Gym Crew chat (demo until Firebase is wired).
+/// Messages match the mockup's Gym Crew thread.
 List<ChatMessage> demoChatMessages() {
   final now = DateTime.now();
+  DateTime at(int hour, int minute) =>
+      DateTime(now.year, now.month, now.day, hour, minute);
   return [
     ChatMessage(
-      author: 'Meera',
-      text: 'Day 12 of the streak — the 4 pm slot finally feels automatic.',
-      at: now.subtract(const Duration(hours: 5)),
+      author: 'Priya',
+      text: 'How do you all actually leave on time? My 4 PM always '
+          'becomes 4:40.',
+      at: at(15, 41),
+    ),
+    ChatMessage(
+      author: 'Kabir',
+      text: 'Gym bag packed the night before, kept at the door. If I have '
+          'to pack at 4, I don\'t go. Simple as that.',
+      at: at(15, 44),
     ),
     ChatMessage(
       author: 'Aarav',
-      text: 'Same. What helped me was laying out gym clothes the night before.',
-      at: now.subtract(const Duration(hours: 4, minutes: 40)),
+      text: 'Also: start the app timer the second you stand up, not when '
+          'you reach the gym. The streak pressure carries you out the '
+          'door.',
+      at: at(15, 47),
     ),
     ChatMessage(
-      author: 'Rohan',
-      text: 'How do you all handle the days you really don\'t feel like going?',
-      at: now.subtract(const Duration(hours: 2)),
+      author: 'You',
+      text: 'Timer trick actually works. Did 58 min yesterday because '
+          'of it.',
+      at: at(15, 52),
+      isYou: true,
     ),
     ChatMessage(
-      author: 'Meera',
-      text: 'I just do 10 minutes. Usually I stay for the full hour once I\'m there.',
-      at: now.subtract(const Duration(hours: 1, minutes: 30)),
+      author: 'Priya',
+      text: 'Okay trying both today. See you all in the window - 4 PM, '
+          'no excuses.',
+      at: at(15, 55),
     ),
   ];
 }
@@ -457,6 +476,39 @@ class AppState extends ChangeNotifier {
     return wasSaved;
   }
 
+  /// Records the mood on today's latest session for a habit (called from
+  /// the inline mood chips after finishing). No XP is added here — the
+  /// zero-time rule and the proportional XP already happened in
+  /// finishTimer. Returns false when there is no session to attach it to
+  /// (0:00 finish, or demo mode).
+  bool logMood(String habitId, String mood) {
+    if (demoMode) {
+      _blockDemo('logging a mood');
+      return false;
+    }
+    final today = _todayKey();
+    for (var i = sessions.length - 1; i >= 0; i--) {
+      final s = sessions[i];
+      if (s.habitId == habitId &&
+          s.date == today &&
+          s.elapsedSeconds > 0 &&
+          s.mood == null) {
+        sessions[i] = HabitSession(
+          habitId: s.habitId,
+          date: s.date,
+          elapsedSeconds: s.elapsedSeconds,
+          xpEarned: s.xpEarned,
+          mood: mood,
+          completed: s.completed,
+        );
+        notifyListeners();
+        unawaited(_save());
+        return true;
+      }
+    }
+    return false;
+  }
+
   // ── Check-ins (wake / sleep) ──────────────────────────────────────────────
   bool checkInToday(String habitId) =>
       sessions.any((s) => s.habitId == habitId && s.date == _todayKey());
@@ -711,8 +763,11 @@ class AppState extends ChangeNotifier {
       realityCheckProjection(wastedMinutesPerDay: wastedMinutesToday);
 
   // ── Leaderboard / chat ────────────────────────────────────────────────────
-  List<LeaderboardEntry> get leaderboard =>
-      demoLeaderboard('You', totalXp);
+  List<LeaderboardEntry> get leaderboard => demoLeaderboard(
+        'You · Shashwat',
+        totalXp,
+        yourNote: '$streakDays-day streak',
+      );
 
   /// Global scope: different (demo) players, with You ranked by real XP.
   /// Both scopes are demo data until Firebase provides real rankings.

@@ -137,3 +137,25 @@ int xpForWaterLog({required int ml, required int xpPer500ml}) {
   }
   return (level: level, xpIntoLevel: remaining, xpForNextLevel: needed);
 }
+
+/// Display name for a level — the mockup's Level 7 is "Consistent".
+String levelName(int level) {
+  switch (level) {
+    case 1:
+      return 'Starting out';
+    case 2:
+      return 'Warming up';
+    case 3:
+      return 'Getting going';
+    case 4:
+      return 'Building';
+    case 5:
+      return 'Steady';
+    case 6:
+      return 'Strong';
+    case 7:
+      return 'Consistent';
+    default:
+      return 'Unstoppable';
+  }
+}

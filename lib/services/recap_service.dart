@@ -28,6 +28,12 @@ class DaySummary {
 
   /// Minutes of habits actually completed.
   final int utilisedMinutes;
+
+  /// Short weekday label for the chart ("Mon", "Tue", ...).
+  String get dayLabel {
+    const weekday = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    return weekday[DateTime.parse(date).weekday - 1];
+  }
 }
 
 /// Builds "You were good today — gym done, 4L water. You missed study

@@ -237,6 +237,7 @@ class PlannedHabit {
     String? windowStart,
     String? windowEnd,
     String? preferredStart,
+    int? waterGoalMl,
   }) =>
       PlannedHabit(
         habitId: habitId,
@@ -246,7 +247,7 @@ class PlannedHabit {
         windowStart: windowStart ?? this.windowStart,
         windowEnd: windowEnd ?? this.windowEnd,
         preferredStart: preferredStart ?? this.preferredStart,
-        waterGoalMl: waterGoalMl,
+        waterGoalMl: waterGoalMl ?? this.waterGoalMl,
       );
 }
 
@@ -357,11 +358,15 @@ class LeaderboardEntry {
     required this.name,
     required this.xp,
     this.isYou = false,
+    this.note = '',
   });
 
   final String name;
   final int xp;
   final bool isYou;
+
+  /// Short note under the name, e.g. "14-day streak".
+  final String note;
 }
 
 /// One message in a habit-only group chat.

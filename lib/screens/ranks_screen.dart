@@ -1,9 +1,8 @@
-// RANKS — leaderboard (friends + global) and the habit-only Gym Crew chat.
+// RANKS — leaderboard only. The Gym Crew chat is its own bottom tab now.
 //
 // "Habit-only" is a rule, not a suggestion: the chat is for asking people
-// doing the same habit how they do it. It is not a general chat and not a
-// dating app. In v1 the data is local demo data; Firebase (groups +
-// messages) replaces it later — see firebase_backend.dart.
+// doing the same habit how they do it. In v1 the data is local demo data;
+// Firebase (groups + messages) replaces it later.
 
 import 'package:flutter/material.dart';
 
@@ -21,302 +20,390 @@ class RanksScreen extends StatefulWidget {
   State<RanksScreen> createState() => _RanksScreenState();
 }
 
-class _RanksScreenState extends State<RanksScreen>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabs;
-  final _messageController = TextEditingController();
+class _RanksScreenState extends State<RanksScreen> {
   bool _friendsOnly = true;
 
   @override
-  void initState() {
-    super.initState();
-    _tabs = TabController(length: 2, vsync: this);
-  }
-
-  @override
-  void dispose() {
-    _tabs.dispose();
-    _messageController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return Column(
+    final p = AppTheme.paletteOf(context);
+    final entries = _friendsOnly
+        ? widget.state.leaderboard
+        : widget.state.globalLeaderboard;
+    final rates = widget.state.xpRates;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
-        TabBar(
-          controller: _tabs,
-          labelColor: AppTheme.emerald,
-          unselectedLabelColor:
-              Theme.of(context).textTheme.bodySmall?.color,
-          indicatorColor: AppTheme.emerald,
-          tabs: const [
-            Tab(text: 'Leaderboard'),
-            Tab(text: 'Gym Crew chat'),
-          ],
+        // ── Head ─────────────────────────────────────────────────────────
+        Text(
+          'Leaderboard',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: p.ink,
+          ),
         ),
-        Expanded(
-          child: TabBarView(
-            controller: _tabs,
+        const SizedBox(height: 3),
+        Text(
+          'XP resets every season · 34 days left',
+          style: TextStyle(fontSize: 12, color: p.ink3),
+        ),
+        const SizedBox(height: 14),
+
+        // ── Rank hero ────────────────────────────────────────────────────
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [p.heroA, p.heroB],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: p.cardShadow,
+          ),
+          child: Column(
             children: [
-              _LeaderboardTab(
-                state: widget.state,
-                friendsOnly: _friendsOnly,
-                onScopeChanged: (value) {
-                  setState(() => _friendsOnly = value);
-                },
+              Text(
+                'YOUR GLOBAL RANK',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.5,
+                  color: p.ink3,
+                ),
               ),
-              _ChatTab(
-                state: widget.state,
-                controller: _messageController,
+              const SizedBox(height: 6),
+              Text(
+                '#4,382',
+                style: AppTheme.mono(
+                  context,
+                  size: 34,
+                  color: p.ink,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'of 128,540 people building habits this season',
+                style: TextStyle(fontSize: 12.5, color: p.ink2),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Demo rank - real global ranks come with Firebase.',
+                style: TextStyle(fontSize: 11, color: p.ink2),
               ),
             ],
           ),
         ),
-      ],
-    );
-  }
-}
+        const SizedBox(height: 16),
 
-class _LeaderboardTab extends StatelessWidget {
-  const _LeaderboardTab({
-    required this.state,
-    required this.friendsOnly,
-    required this.onScopeChanged,
-  });
-
-  final AppState state;
-  final bool friendsOnly;
-  final ValueChanged<bool> onScopeChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final entries =
-        friendsOnly ? state.leaderboard : state.globalLeaderboard;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-      children: [
+        // ── Scope chips ──────────────────────────────────────────────────
         Row(
           children: [
-            const Text('Scope: '),
-            ChoiceChip(
-              label: const Text('Friends'),
-              selected: friendsOnly,
-              onSelected: (_) => onScopeChanged(true),
+            _ScopeChip(
+              label: 'Friends',
+              selected: _friendsOnly,
+              onTap: () => setState(() => _friendsOnly = true),
             ),
             const SizedBox(width: 8),
-            ChoiceChip(
-              label: const Text('Global'),
-              selected: !friendsOnly,
-              onSelected: (_) => onScopeChanged(false),
+            _ScopeChip(
+              label: 'Global',
+              selected: !_friendsOnly,
+              onTap: () => setState(() => _friendsOnly = false),
+            ),
+            const Spacer(),
+            Text(
+              'Demo data until Firebase is connected',
+              style: TextStyle(fontSize: 11, color: p.ink3),
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        const Text(
-          'Leaderboard is demo data until Firebase is connected — '
-          'your XP updates live as you complete habits.',
-          style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic),
-        ),
         const SizedBox(height: 12),
-        const SectionTitle('How XP works'),
+
+        // ── Friends group board ──────────────────────────────────────────
+        const SectionTitle('Your friends group'),
+        for (var i = 0; i < entries.length; i++)
+          _RankRow(
+            rank: i + 1,
+            entry: entries[i],
+            gapXp: entries[i].isYou && i > 0
+                ? entries[i - 1].xp - entries[i].xp
+                : null,
+            gapName: entries[i].isYou && i > 0
+                ? entries[i - 1].name.split(' ').first
+                : null,
+          ),
+        const SizedBox(height: 16),
+
+        // ── How XP works ─────────────────────────────────────────────────
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _rateRow('Study', '${state.xpRates.studyPerHour} XP / hour'),
-              _rateRow('Gym', '${state.xpRates.gymPerHour} XP / hour'),
-              _rateRow('Wake up early', '${state.xpRates.wakePerDay} XP / day'),
-              _rateRow('Sleep on time', '${state.xpRates.sleepPerDay} XP / day'),
-              _rateRow(
-                'Water',
-                '${state.xpRates.waterPer500ml} XP / 500 ml · max ${state.xpRates.waterMaxPerDay} / day',
-              ),
-              const SizedBox(height: 6),
               const Text(
-                'XP is proportional: half the time = half the XP. '
-                '0:00 = 0 XP. The owner can edit any rate in Settings.',
-                style: TextStyle(fontSize: 12),
+                'How XP works',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'XP is divided by task, not one flat rate - and it\'s '
+                'dynamic, not all-or-nothing: timed habits pay '
+                'proportionally to the time you actually did, so 30 min of '
+                'study (${rates.studyPerHour} XP/hr) earns '
+                '${rates.studyPerHour ~/ 2} XP and 30 min of gym '
+                '(${rates.gymPerHour} XP/hr) earns ${rates.gymPerHour ~/ 2} '
+                'XP. Stopping at 0:00 earns 0 XP, with no mood or streak '
+                'bonus on a zero session. Miss a day: no penalty, no shame.',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: p.ink2,
+                  height: 1.6,
+                ),
+              ),
+              const SizedBox(height: 12),
+              _RateRow('Study', '${rates.studyPerHour} XP / hour'),
+              _RateRow('Gym', '${rates.gymPerHour} XP / hour'),
+              _RateRow('Wake up early', '${rates.wakePerDay} XP / day'),
+              _RateRow('Sleep on time', '${rates.sleepPerDay} XP / day'),
+              _RateRow(
+                'Water',
+                '${rates.waterPer500ml} XP / 500 ml · max ${rates.waterMaxPerDay}/day',
+              ),
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: p.amberBg,
+                  border: Border.all(color: p.amberLine),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text.rich(
+                  TextSpan(
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: p.amberInk,
+                      height: 1.55,
+                    ),
+                    children: [
+                      TextSpan(
+                        text: 'Owner settings: ',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: p.amberStrong,
+                        ),
+                      ),
+                      const TextSpan(
+                        text: 'these rates are decided by you, the app '
+                            'owner - not fixed by the app. Edit any XP rate '
+                            'in ',
+                      ),
+                      const TextSpan(
+                        text: 'Settings → XP rates',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const TextSpan(
+                        text: ' (raise study, lower water, rebalance gym) '
+                            'and every habit card and calculation updates '
+                            'from the new value.',
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
         ),
-        const SectionTitle('This week'),
-        for (var i = 0; i < entries.length; i++)
-          _RankRow(rank: i + 1, entry: entries[i]),
       ],
     );
   }
-
-  Widget _rateRow(String name, String rate) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(name),
-            Text(rate, style: const TextStyle(fontWeight: FontWeight.w600)),
-          ],
-        ),
-      );
 }
 
-class _RankRow extends StatelessWidget {
-  const _RankRow({required this.rank, required this.entry});
+class _ScopeChip extends StatelessWidget {
+  const _ScopeChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
-  final int rank;
-  final LeaderboardEntry entry;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final medal = rank == 1
-        ? '🥇'
-        : rank == 2
-            ? '🥈'
-            : rank == 3
-                ? '🥉'
-                : '#$rank';
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: AppCard(
-        child: Row(
-          children: [
-            SizedBox(
-              width: 36,
-              child: Text(medal, style: const TextStyle(fontSize: 18)),
-            ),
-            Expanded(
-              child: Text(
-                entry.name,
-                style: TextStyle(
-                  fontWeight:
-                      entry.isYou ? FontWeight.w800 : FontWeight.w600,
-                ),
-              ),
-            ),
-            XpChip('${entry.xp} XP'),
-          ],
+    final p = AppTheme.paletteOf(context);
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? p.accent : p.surface2,
+          border: Border.all(color: selected ? p.accent : p.line),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: selected ? Colors.white : p.ink,
+          ),
         ),
       ),
     );
   }
 }
 
-class _ChatTab extends StatelessWidget {
-  const _ChatTab({required this.state, required this.controller});
+class _RateRow extends StatelessWidget {
+  const _RateRow(this.name, this.rate);
 
-  final AppState state;
-  final TextEditingController controller;
+  final String name;
+  final String rate;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(12),
-          color: AppTheme.emeraldSoft,
-          child: const Text(
-            'Gym Crew — habit-only chat. Ask how others do the habit. '
-            'No general chat, no dating.',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.emerald,
-            ),
+    final p = AppTheme.paletteOf(context);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: p.surface2,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            name,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
           ),
-        ),
-        Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: state.chatMessages.length,
-            itemBuilder: (context, i) {
-              final message = state.chatMessages[i];
-              final isYou = message.isYou;
-              return Align(
-                alignment:
-                    isYou ? Alignment.centerRight : Alignment.centerLeft,
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  constraints: BoxConstraints(
-                    maxWidth: MediaQuery.of(context).size.width * 0.75,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isYou
-                        ? AppTheme.emerald
-                        : Theme.of(context).cardColor,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: AppTheme.cardShadow(context),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (!isYou)
-                        Text(
-                          message.author,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.sky,
-                          ),
-                        ),
-                      Text(
-                        message.text,
-                        style: TextStyle(
-                          color: isYou
-                              ? Colors.white
-                              : Theme.of(context).textTheme.bodyMedium?.color,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
+          Text(
+            rate,
+            style: AppTheme.mono(context, size: 12, color: p.accentText),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
-          child: Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: controller,
-                  decoration: const InputDecoration(
-                    hintText: 'Ask about the habit…',
-                  ),
-                  onSubmitted: (_) => _send(context),
-                ),
-              ),
-              const SizedBox(width: 8),
-              IconButton.filled(
-                onPressed: () => _send(context),
-                icon: const Icon(Icons.send),
-              ),
-            ],
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
+}
 
-  Future<void> _send(BuildContext context) async {
-    final text = controller.text;
-    if (text.trim().isEmpty) return;
-    final sent = await state.sendChatMessage(text);
-    if (sent) {
-      controller.clear();
-    } else if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            state.demoBlockedMessage ?? 'Message not sent.',
+/// One leaderboard row in the mockup's .lrow style: mono position,
+/// 36px avatar circle with initial, name + note (+ gap text for You),
+/// mono XP on the right.
+class _RankRow extends StatelessWidget {
+  const _RankRow({
+    required this.rank,
+    required this.entry,
+    this.gapXp,
+    this.gapName,
+  });
+
+  final int rank;
+  final LeaderboardEntry entry;
+  final int? gapXp;
+  final String? gapName;
+
+  static const _avatarColours = [
+    Color(0xFFC39BFF),
+    Color(0xFF7CC4FF),
+    Color(0xFFF2B33D),
+    Color(0xFF7DDBA3),
+    Color(0xFFF08A8A),
+    Color(0xFF8F6FE8),
+  ];
+
+  Color _avatarColour(String name) {
+    const known = {
+      'Aarav Mehta': Color(0xFFC39BFF),
+      'Priya Nair': Color(0xFF7CC4FF),
+      'Kabir Singh': Color(0xFFF2B33D),
+      'Ananya Rao': Color(0xFF7DDBA3),
+    };
+    if (known.containsKey(name)) return known[name]!;
+    if (entry.isYou) return const Color(0xFFF2B33D);
+    return _avatarColours[name.hashCode.abs() % _avatarColours.length];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppTheme.paletteOf(context);
+    final initial =
+        entry.name.isEmpty ? '?' : entry.name.trim()[0].toUpperCase();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        decoration: BoxDecoration(
+          color: entry.isYou ? p.amberBg : p.surface,
+          border: Border.all(
+            color: entry.isYou ? p.amberLine : p.line,
           ),
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: p.cardShadow,
         ),
-      );
-    }
+        child: Row(
+          children: [
+            SizedBox(
+              width: 26,
+              child: Text(
+                '$rank',
+                style: AppTheme.mono(context, size: 13, color: p.ink2),
+              ),
+            ),
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: _avatarColour(entry.name),
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                initial,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    entry.name,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (entry.note.isNotEmpty)
+                    Text(
+                      entry.note,
+                      style: TextStyle(fontSize: 11, color: p.ink2),
+                    ),
+                  if (gapXp != null && gapName != null)
+                    Text(
+                      '${formatNumber(gapXp!)} XP behind $gapName',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: p.accentText,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Text(
+              formatNumber(entry.xp),
+              style: AppTheme.mono(context, size: 15, color: p.ink),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

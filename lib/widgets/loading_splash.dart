@@ -1,6 +1,6 @@
 // Loading splash — the branded loading state used while the app restores
 // the saved data and session. Same look as the web splash in
-// web/index.html (emerald mark, app name, tagline, spinning ring), so the
+// web/index.html (accent mark, app name, tagline, spinning ring), so the
 // launch feels like one continuous screen instead of a blank spinner.
 
 import 'package:flutter/material.dart';
@@ -14,6 +14,7 @@ class LoadingSplash extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppTheme.paletteOf(context);
     return Scaffold(
       body: Center(
         child: Column(
@@ -23,15 +24,15 @@ class LoadingSplash extends StatelessWidget {
               width: 76,
               height: 76,
               decoration: BoxDecoration(
-                color: AppTheme.emerald,
+                color: p.accent,
                 borderRadius: BorderRadius.circular(22),
-                boxShadow: AppTheme.cardShadow(context),
+                boxShadow: p.cardShadow,
               ),
               alignment: Alignment.center,
-              child: const Text(
+              child: Text(
                 'S',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: p.accentInk,
                   fontSize: 40,
                   fontWeight: FontWeight.w800,
                 ),
@@ -51,12 +52,12 @@ class LoadingSplash extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 28),
-            const SizedBox(
+            SizedBox(
               width: 36,
               height: 36,
               child: CircularProgressIndicator(
                 strokeWidth: 4,
-                color: AppTheme.emerald,
+                color: p.accent,
               ),
             ),
             const SizedBox(height: 16),
