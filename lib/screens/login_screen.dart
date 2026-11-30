@@ -65,20 +65,66 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+          padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
           children: [
-            const Text('🏋️', style: TextStyle(fontSize: 56)),
-            const SizedBox(height: 16),
-            Text(
-              'Self-Improvement',
-              style: Theme.of(context).textTheme.headlineMedium,
+            // ── Hero card: emerald, same premium look as the mockup ───────
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: AppTheme.emerald,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: AppTheme.cardShadow(context),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    alignment: Alignment.center,
+                    child: const Text(
+                      'S',
+                      style: TextStyle(
+                        color: AppTheme.emerald,
+                        fontSize: 30,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Self-Improvement',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Turn a good habit into a hobby. '
+                    'Your progress, your XP, your streak — all in one place.',
+                    style: TextStyle(color: Colors.white, fontSize: 15),
+                  ),
+                  const SizedBox(height: 16),
+                  const Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _HeroChip('Habit timer'),
+                      _HeroChip('XP and ranks'),
+                      _HeroChip('AI weekly plan'),
+                    ],
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 8),
-            const Text(
-              'Turn a good habit into a hobby. '
-              'Your progress, your XP, your streak — all in one place.',
-            ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
             // ── Demo first: no password, no account, no commitment ───────
             SizedBox(
               width: double.infinity,
@@ -185,6 +231,32 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Small white-on-emerald chip inside the hero card.
+class _HeroChip extends StatelessWidget {
+  const _HeroChip(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );

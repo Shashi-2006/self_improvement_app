@@ -23,6 +23,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 
@@ -291,7 +292,11 @@ class AppState extends ChangeNotifier {
         );
         totalXp = json['totalXp'] as int? ?? 0;
         streakDays = json['streakDays'] as int? ?? 0;
-        isDarkMode = json['isDarkMode'] as bool? ?? false;
+        // First visit follows the device setting (like the mockup); once
+        // the user flips the toggle, the saved choice wins from then on.
+        isDarkMode = json['isDarkMode'] as bool? ??
+            (ui.PlatformDispatcher.instance.platformBrightness ==
+                ui.Brightness.dark);
         if (json['plan'] != null) {
           plan = WeeklyPlan.fromJson(json['plan'] as Map<String, dynamic>);
         }

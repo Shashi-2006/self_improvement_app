@@ -8,7 +8,8 @@
 // WHAT THIS FILE DOES: it is the front door. It creates the AppState, loads
 // the saved data, restores the session, and shows one of two things:
 //   * the login screen (with the "Try the demo" button), or
-//   * the 5 tabs: Today · Plan · Progress · Ranks · Settings.
+//   * the 4 tabs: Today · Plan AI · Progress · Ranks (Settings opens from
+//     the gear icon in the header, same as the mockup).
 // In Demo Mode an amber banner stays visible at the top of every tab.
 //
 // HOW TO READ THIS PROJECT (for Shashwat — Dart beginner notes):
@@ -17,7 +18,7 @@
 //                       screen time, focus lock, Firebase interface,
 //                       auth (local accounts + lockout + secure storage)
 //  * lib/state/       — AppState: the one object that owns all data
-//  * lib/screens/     — login + the 5 tabs
+//  * lib/screens/     — login + the 4 tabs (Settings opens from the header)
 //  * lib/widgets/     — shared cards, the weekly chart, the orbit recap
 //  * lib/theme/       — light + dark themes
 // ─────────────────────────────────────────────────────────────────────────────
@@ -32,6 +33,7 @@ import 'screens/settings_screen.dart';
 import 'screens/today_screen.dart';
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
+import 'widgets/loading_splash.dart';
 
 void main() {
   runApp(const SelfImprovementApp());
@@ -77,23 +79,9 @@ class _SelfImprovementAppState extends State<SelfImprovementApp> {
       animation: _state,
       builder: (context, _) {
         if (!_state.loaded) {
-          return MaterialApp(
-            home: Scaffold(
-              body: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const CircularProgressIndicator(),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Loading your habits…',
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
+          // Branded loading splash (same look as web/index.html) while the
+          // saved data and session restore.
+          return const MaterialApp(home: LoadingSplash());
         }
         final signedIn = _state.isSignedIn || _state.demoMode;
         return MaterialApp(
@@ -116,7 +104,9 @@ class _SelfImprovementAppState extends State<SelfImprovementApp> {
   }
 }
 
-/// The 5-tab scaffold, with the Demo Mode banner on top when applicable.
+/// The 4-tab scaffold, with the Demo Mode banner on top when applicable.
+/// Settings lives behind the gear icon in the header (same as the mockup),
+/// not as a fifth tab.
 class _TabsScaffold extends StatelessWidget {
   const _TabsScaffold({
     required this.state,
@@ -142,6 +132,21 @@ class _TabsScaffold extends StatelessWidget {
               state.isDarkMode ? Icons.light_mode : Icons.dark_mode,
             ),
             onPressed: state.toggleTheme,
+          ),
+          IconButton(
+            tooltip: 'Settings',
+            icon: const Icon(Icons.settings),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => Scaffold(
+                    appBar: AppBar(title: const Text('Settings')),
+                    body: SettingsScreen(state: state),
+                  ),
+                ),
+              );
+            },
           ),
           IconButton(
             tooltip: state.demoMode ? 'Exit demo' : 'Sign out',
@@ -197,7 +202,7 @@ class _TabsScaffold extends StatelessWidget {
             ),
           Expanded(
             child: IndexedStack(
-              // IndexedStack keeps all 5 tabs alive, so the timer keeps
+              // IndexedStack keeps all 4 tabs alive, so the timer keeps
               // ticking when you look at Progress and come back.
               index: tabIndex,
               children: [
@@ -205,7 +210,6 @@ class _TabsScaffold extends StatelessWidget {
                 PlannerScreen(state: state),
                 ProgressScreen(state: state),
                 RanksScreen(state: state),
-                SettingsScreen(state: state),
               ],
             ),
           ),
@@ -221,7 +225,7 @@ class _TabsScaffold extends StatelessWidget {
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.auto_awesome),
-            label: 'Plan',
+            label: 'Plan AI',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.bar_chart),
@@ -230,10 +234,6 @@ class _TabsScaffold extends StatelessWidget {
           BottomNavigationBarItem(
             icon: Icon(Icons.leaderboard),
             label: 'Ranks',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.settings),
-            label: 'Settings',
           ),
         ],
       ),

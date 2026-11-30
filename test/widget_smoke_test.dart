@@ -1,12 +1,12 @@
 // Smoke tests: the app launches on the login screen, the demo button opens
-// the full app with the banner, and all 5 tabs render. This catches crashes
+// the full app with the banner, and all 4 tabs render. This catches crashes
 // on startup — the most common first-build failure — without testing every
 // pixel.
 //
 // NOTE: widget tests run with mock SharedPreferences, so AppState.load()
 // finishes with no saved data and no session — the login screen shows.
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:self_improvement_app/main.dart';
 import 'package:self_improvement_app/services/auth_service.dart';
@@ -47,10 +47,17 @@ void main() {
 
     expect(find.text('Self-Improvement'), findsOneWidget);
     expect(find.text('Try the demo — no password needed'), findsOneWidget);
+    // The taller hero card pushes the sign-in form below the fold in the
+    // short test viewport, past the list's cache, so it is not built yet.
+    // Drag the list up to bring it into view. (scrollUntilVisible cannot
+    // be used here: the two TextFields each contain their own Scrollable,
+    // so its default scrollable lookup finds too many.)
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pumpAndSettle();
     expect(find.text('Sign in'), findsOneWidget);
   });
 
-  testWidgets('demo opens Today with the 5 habits and all 5 tabs',
+  testWidgets('demo opens Today with the 5 habits and all 4 tabs',
       (tester) async {
     await _enterDemo(tester);
 
@@ -65,18 +72,22 @@ void main() {
     await tester.scrollUntilVisible(find.text('Drink water'), 200);
     expect(find.text('Drink water'), findsOneWidget);
 
-    // All 5 tabs exist.
+    // All 4 tabs exist. Settings lives behind the gear icon in the
+    // header (mockup layout), not as a fifth tab.
     expect(find.text('Today'), findsOneWidget);
-    expect(find.text('Plan'), findsOneWidget);
+    expect(find.text('Plan AI'), findsOneWidget);
     expect(find.text('Progress'), findsOneWidget);
     expect(find.text('Ranks'), findsOneWidget);
-    expect(find.text('Settings'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.settings));
+    await tester.pumpAndSettle();
+    // SectionTitle renders its text uppercased.
+    expect(find.text('XP RATES - OWNER DECIDES'), findsOneWidget);
   });
 
-  testWidgets('tapping Plan opens the planner', (tester) async {
+  testWidgets('tapping Plan AI opens the planner', (tester) async {
     await _enterDemo(tester);
 
-    await tester.tap(find.text('Plan'));
+    await tester.tap(find.text('Plan AI'));
     await tester.pumpAndSettle();
     expect(find.text('Make my plan'), findsOneWidget);
   });
@@ -101,10 +112,14 @@ void main() {
 
     // Start the Gym timer, then finish it. A running timer ticks every
     // second, so pumpAndSettle would never settle — pump manually instead.
+    // ensureVisible (not scrollUntilVisible) puts the whole button inside
+    // the list viewport, clear of the bottom nav bar, so the tap lands.
+    await tester.ensureVisible(find.text('Start timer').first);
+    await tester.pump();
     await tester.tap(find.text('Start timer').first);
     await tester.pump();
-    // Focus-lock dialog: choose "On — allow them".
-    await tester.tap(find.text('On — allow them'));
+    // Focus-lock dialog: choose "On - allow them".
+    await tester.tap(find.text('On - allow them'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
     await tester.tap(find.text('Finish'));

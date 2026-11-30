@@ -33,7 +33,7 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
         ),
-        const SectionTitle('XP rates — owner decides'),
+        const SectionTitle('XP rates - owner decides'),
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

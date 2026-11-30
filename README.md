@@ -74,7 +74,8 @@ permission the app falls back to demo data and says so.
 
 ```
 lib/
-  main.dart            Front door: creates AppState, picks the theme, 5 tabs
+  main.dart            Front door: creates AppState, picks the theme, 4 tabs
+                       (Settings opens from the header gear icon)
   models/              Plain data: Habit, HabitSession, WaterLog, WeeklyPlan,
                        AppUsageEntry, ChatMessage, LeaderboardEntry
   services/            The rules (no UI in here):
@@ -90,13 +91,13 @@ lib/
   state/
     app_state.dart     The ONE object that owns all data (ChangeNotifier).
                        Timer state machine, water, plan, usage, chat.
-  screens/             Today, Plan, Progress, Ranks, Settings
+  screens/             Today, Plan AI, Progress, Ranks (+ Settings via header)
   widgets/             Shared cards, weekly chart (CustomPainter),
                        orbit recap animation
   theme/               Light + dark themes (emerald / amber / sky)
 test/
   xp_calculator_test.dart   · water_cap_test.dart   · plan_parser_test.dart
-  widget_smoke_test.dart    (app launches, all 5 tabs render)
+  widget_smoke_test.dart    (app launches, all 4 tabs render)
 ```
 
 ### Concepts, in plain words (for interviews)

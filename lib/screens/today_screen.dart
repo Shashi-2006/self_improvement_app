@@ -24,6 +24,28 @@ class TodayScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
+        // ── Greeting header (mockup style): time of day + today's date ───
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _greeting(),
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                _todayDate(),
+                style: TextStyle(
+                  color: Theme.of(context).textTheme.bodySmall?.color,
+                  fontSize: 14,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
         // ── Header: level, XP, streak ─────────────────────────────────────
         AppCard(
           child: Column(
@@ -175,7 +197,7 @@ class _HabitCard extends StatelessWidget {
                       ),
                       Text(
                         habit.kind == HabitKind.timer
-                            ? 'Window ${_prettyTime(habit.windowStart)}–${_prettyTime(habit.windowEnd)}'
+                            ? 'Window ${_prettyTime(habit.windowStart)}-${_prettyTime(habit.windowEnd)}'
                                 ' · ${habit.targetMinutes} min · ${habit.frequencyPerWeek}x/week'
                             : habit.kind == HabitKind.checkIn
                                 ? 'One check-in a day'
@@ -263,11 +285,11 @@ class _HabitCard extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('On — allow them'),
+            child: const Text('On - allow them'),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Off — block them'),
+            child: const Text('Off - block them'),
           ),
         ],
       ),
@@ -348,16 +370,48 @@ class _ActiveTimerCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            Text(
-              formatDuration(state.elapsedSeconds),
-              style: const TextStyle(fontSize: 56, fontWeight: FontWeight.w800),
+            // ── Timer ring: elapsed time inside a progress ring ───────────
+            SizedBox(
+              width: 220,
+              height: 220,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  SizedBox(
+                    width: 220,
+                    height: 220,
+                    child: CircularProgressIndicator(
+                      value: progress,
+                      strokeWidth: 10,
+                      backgroundColor: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerHighest,
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        AppTheme.emerald,
+                      ),
+                    ),
+                  ),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        formatDuration(state.elapsedSeconds),
+                        style: const TextStyle(
+                          fontSize: 48,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        running
+                            ? 'Timer running'
+                            : 'Paused — your time is saved',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-            Text(
-              running ? 'Timer running' : 'Paused — your time is saved',
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 12),
-            ThinProgress(value: progress, color: AppTheme.emerald),
             const SizedBox(height: 8),
             Text(
               'Target ${habit.targetMinutes} min · '
@@ -611,4 +665,41 @@ class _SpikePromptCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Greeting by time of day, for the Today header.
+String _greeting() {
+  final hour = DateTime.now().hour;
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+/// "Monday, 30 November" — no extra package, just the names.
+String _todayDate() {
+  const weekdays = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
+  const months = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+  final now = DateTime.now();
+  return '${weekdays[now.weekday - 1]}, ${now.day} ${months[now.month - 1]}';
 }
